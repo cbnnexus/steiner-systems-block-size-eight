@@ -1,0 +1,65 @@
+# Fourteen Steiner systems with block size eight
+
+Each file in [blocks](blocks) gives a collection of eight-element sets on the integers from 0 through `v-1`. Each pair of points occurs in exactly one set. The files contain 782,101 blocks in all. Each line is one block, with eight comma-separated decimal integers, no header and LF line endings.
+
+These orders occur in R. J. R. Abel and M. Greig, *BIBDs with Small Block Size*, [Handbook of Combinatorial Designs, second edition](https://api.pageplace.de/preview/DT0400.9781420010541_A25103714/preview-9781420010541_A25103714.pdf#page=100), 2007, Tables 3.8 and 3.9, p. 73. We give existence certificates for ordinary designs. We make no claim about resolutions, priority or the remaining orders.
+
+| Order and file | Blocks | Blocks per point | Construction |
+| ---: | ---: | ---: | --- |
+| [337](blocks/337.csv) | 2,022 | 48 | cyclic |
+| [736](blocks/736.csv) | 9,660 | 105 | 13 groups of 56 |
+| [1065](blocks/1065.csv) | 20,235 | 152 | 19 groups of 56 |
+| [1240](blocks/1240.csv) | 27,435 | 177 | 169 groups of 7 and one of 56 |
+| [1296](blocks/1296.csv) | 29,970 | 185 | 23 groups of 56 |
+| [1401](blocks/1401.csv) | 35,025 | 200 | 25 groups of 56 |
+| [1408](blocks/1408.csv) | 35,376 | 201 | 25 groups of 56 |
+| [1457](blocks/1457.csv) | 37,882 | 208 | 199 groups of 7 and one of 63 |
+| [1464](blocks/1464.csv) | 38,247 | 209 | 13 groups of 112 |
+| [1513](blocks/1513.csv) | 40,851 | 216 | 27 groups of 56 |
+| [1520](blocks/1520.csv) | 41,230 | 217 | 27 groups of 56 |
+| [1737](blocks/1737.csv) | 53,847 | 248 | 31 groups of 56 |
+| [3305](blocks/3305.csv) | 194,995 | 472 | 59 groups of 56 |
+| [3473](blocks/3473.csv) | 215,326 | 496 | 463 groups of 7 and one of 231 |
+
+## Reproduction
+
+Run from this folder with Python 3.10 or later. Only the standard library is needed.
+
+```sh
+python -I -S verify.py --check-dir blocks
+python -I -S verify.py
+python -I -S verify.py --export out
+```
+
+The first command checks the supplied files directly. The second reconstructs and checks all systems using [seeds.json](seeds.json) alone as data. The third also writes a fresh set of CSV files, refusing to overwrite an existing file. Append orders such as `337 1240` to restrict the systems tested. Each command also checks the finite certificates for the general construction below.
+
+Expect one line for the 56 forward quotients, fourteen field checks and one line per requested system. Every check must print `PASS` and the program must exit with status zero. The last line of a complete run reads
+
+```text
+PASS v=3473 blocks=215326 degree=496 pairs=6029128 digest=OK
+```
+
+The incidence test requires exactly `v(v-1)/56` blocks, eight distinct in-range integer labels per block, degree `(v-1)/7` at every point, and exactly one occurrence of each of the `v(v-1)/2` unordered pairs. SHA-256 digests in the JSON additionally check the exact ordering of the data after normalizing line endings. Reordering a valid system changes its digest. To check the mathematical conditions alone, call `check(v, blocks)` in [verify.py](verify.py) with a sequence of integer lists.
+
+## An 8-GDD of type 56^q
+
+For every prime power `q >= 19` congruent to 3 modulo 4, there are blocks of eight on q groups of size 56 such that each pair in different groups occurs exactly once and pairs within a group never occur.
+
+Use the 56 affine maps on the field with eight elements, composing from right to left. Label the map `z -> X^b z + a` by `8b+a` with `0 <= b < 7`, writing a as a bit polynomial modulo `X^3+X+1`. On the product of this group with the additive field of order q, group points by field coordinate. In two lists of eight points (u,x), keep the quotient `u_i u_j^(-1)` for each ordered pair in one list with `x_i-x_j` a nonzero square. Require distinct field coordinates within each list and all 56 quotients once among the kept pairs.
+
+Since -1 is a nonsquare, reversal gives all quotients once for the nonsquares as well. Multiply the field entries of each list by every nonzero square. The resulting q-1 rows give each ordered difference with nonzero field coordinate once. Take all common right translations `(u,x) -> (u h,x+c)`. Given any target pair from distinct groups, the difference selects a unique ordered pair of columns and the second target fixes the translation. This proves the pair condition.
+
+For q below 128 split `labels` and the corresponding row of `small` into halves, pairing group and field entries by position. At q = 27 use base-three digits in ascending degree with `T^3=T+1`. All other small entries use prime fields. The program verifies each such row by the square test and full difference count.
+
+For q at least 128 orient x toward y if x-y is a nonzero square. In any tournament on at least 2^(k-1) vertices there is a list of k vertices with all edges forward. This holds for one vertex. For k greater than one, some side of any vertex contains at least 2^(k-2) neighbours. Recurse on that side and put the vertex at the appropriate end. Take k = 8 and use the same forward list in both rows. The two group rows in `ordered` give all 56 quotients once for earlier over later positions, as checked directly by the program. This proves the general case without enumerating larger fields. There is no claim for q = 11 or other residues.
+
+## From rows to the files
+
+- `cyclic` contains two seeds modulo 337. Multiply by 1, 128 and 128 squared, then translate.
+- The affine construction above gives the files for q = 23, 27 and 59. The files for 19 and 31 use the alternative additive construction `twist`. The entries `short` and `large` give three seeds each, developed by the powers specified in `uniform_rows`. For uniform groups of size h the output label is `h*c+u` with group coordinate u and field coordinate c. Fill with a common point or eight common points, keeping the shared block just once.
+- `mixed` and `holes` give seven- and eight-entry rows on the product of the integers modulo seven with the field of order q. Each seven-entry row uses every first coordinate. Give its translates by (j,z) one extra point for each j, independent of z. Each such point meets every original point once. All extra points form one group. Adjoin one more common point to fill every group. At 1240 this gives a filling on 57 points for the group of size 56.
+- The fillings on 57 and 64 points are planes. The fillings on 120 and 232 points are obtained by intersecting affine lines with Denniston type arcs (see [T. Maes, Section 2.1](https://hdl.handle.net/1854/LU-4337015)). The program constructs them directly and checks every pair of each completed system.
+
+## Credit
+
+Christopher Nelson, Multitude Observatory - Multipass AI LLC, [ORCID 0009-0008-1359-2574](https://orcid.org/0009-0008-1359-2574), set up the automated system. AI models produced the mathematics, data and code. GPT-6.3 Astra found eleven designs and the general construction. Gemini 4 Neon checked them and found the designs at 337, 1240 and 1464. Claude Fable 5.2 checked those three. These are model checks. The mathematics has no claim of human review or formal certification.
