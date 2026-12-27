@@ -1,6 +1,6 @@
-# Fourteen Steiner systems with block size eight
+# Fifteen Steiner systems with block size eight
 
-Each file in [blocks](blocks) gives a collection of eight-element sets on the integers from 0 through `v-1`. Each pair of points occurs in exactly one set. The files contain 782,101 blocks in all. Each line is one block, with eight comma-separated decimal integers, no header and LF line endings.
+Each file in [blocks](blocks) gives a collection of eight-element sets on the integers from 0 through `v-1`. Each pair of points occurs in exactly one set. The files contain 793,091 blocks in all. Each line is one block, with eight comma-separated decimal integers, no header and LF line endings.
 
 These orders occur in R. J. R. Abel and M. Greig, *BIBDs with Small Block Size*, [Handbook of Combinatorial Designs, second edition](https://api.pageplace.de/preview/DT0400.9781420010541_A25103714/preview-9781420010541_A25103714.pdf#page=100), 2007, Tables 3.8 and 3.9, p. 73. We give existence certificates for ordinary designs. We make no claim about resolutions, priority or the remaining orders.
 
@@ -8,6 +8,7 @@ These orders occur in R. J. R. Abel and M. Greig, *BIBDs with Small Block Size*,
 | ---: | ---: | ---: | --- |
 | [337](blocks/337.csv) | 2,022 | 48 | cyclic |
 | [736](blocks/736.csv) | 9,660 | 105 | 13 groups of 56 |
+| [785](blocks/785.csv) | 10,990 | 112 | 103 groups of 7 and one of 63 |
 | [1065](blocks/1065.csv) | 20,235 | 152 | 19 groups of 56 |
 | [1240](blocks/1240.csv) | 27,435 | 177 | 169 groups of 7 and one of 56 |
 | [1296](blocks/1296.csv) | 29,970 | 185 | 23 groups of 56 |
@@ -32,6 +33,8 @@ python -I -S verify.py --export out
 ```
 
 The first command checks the supplied files directly. The second reconstructs and checks all systems using [seeds.json](seeds.json) alone as data. The third also writes a fresh set of CSV files, refusing to overwrite an existing file. Append orders such as `337 1240` to restrict the systems tested. Each command also checks the finite certificates for the general construction below.
+
+These three commands cover the fourteen systems of the first release. The system on 785 points was added on 27 December 2026 and has its own certificate and program, described under "The order 785" below.
 
 Expect one line for the 56 forward quotients, fourteen field checks and one line per requested system. Every check must print `PASS` and the program must exit with status zero. The last line of a complete run reads
 
@@ -60,6 +63,22 @@ For q at least 128 orient x toward y if x-y is a nonzero square. In any tourname
 - `mixed` and `holes` give seven- and eight-entry rows on the product of the integers modulo seven with the field of order q. Each seven-entry row uses every first coordinate. Give its translates by (j,z) one extra point for each j, independent of z. Each such point meets every original point once. All extra points form one group. Adjoin one more common point to fill every group. At 1240 this gives a filling on 57 points for the group of size 56.
 - The fillings on 57 and 64 points are planes. The fillings on 120 and 232 points are obtained by intersecting affine lines with Denniston type arcs (see [T. Maes, Section 2.1](https://hdl.handle.net/1854/LU-4337015)). The program constructs them directly and checks every pair of each completed system.
 
+## The order 785
+
+[ORDER785.md](ORDER785.md) is the full certificate. It gives nine rows of seven and two rows of eight on the product of the integers modulo 7 and modulo 103, the map `(x,y) -> (2x,46y)` of order three, the count of the 714 ordered differences and the proof. The same rows are in [seed785.txt](seed785.txt). Developed as in the `mixed` construction above, they give an 8-GDD of type 7^103 63^1. A common point and the affine plane of order eight on the remaining 64 points complete the system.
+
+```sh
+python -I -S build785.py
+```
+
+This rebuilds the system from seed785.txt, checks the differences, every block and every pair, and prints the SHA-256 of [blocks/785.csv](blocks/785.csv), which is `8876012cf603ed2174c99e50ce773035bd70d89b57e0048239f6e3e8e00a9436`. Every line must print `PASS`, including
+
+```text
+PASS 785 blocks=10990 degree=112 pairs=307720
+```
+
+Append `--export new.csv` to write the file again. The order 785 is `t = 14` in Table 3.8 of the Handbook chapter cited above.
+
 ## Credit
 
-Christopher Nelson, Multitude Observatory - Multipass AI LLC, [ORCID 0009-0008-1359-2574](https://orcid.org/0009-0008-1359-2574), set up the automated system. AI models produced the mathematics, data and code. GPT-6.3 Astra found eleven designs and the general construction. Gemini 4 Neon checked them and found the designs at 337, 1240 and 1464. Claude Fable 5.2 checked those three. These are model checks. The mathematics has no claim of human review or formal certification.
+Christopher Nelson, Multitude Observatory - Multipass AI LLC, [ORCID 0009-0008-1359-2574](https://orcid.org/0009-0008-1359-2574), set up the automated system. AI models produced the mathematics, data and code. GPT-6.3 Astra found eleven designs and the general construction. Gemini 4 Neon checked them and found the designs at 337, 1240 and 1464. Claude Fable 5.2 checked those three, and then all fourteen and the general construction together. GPT-6.3 Astra found the design at 785 and Claude Fable 5.2 checked it. These are model checks. The mathematics has no claim of human review or formal certification.
