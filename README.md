@@ -1,6 +1,6 @@
-# Fifteen Steiner systems with block size eight
+# Seventeen Steiner systems with block size eight
 
-Each file in [blocks](blocks) gives a collection of eight-element sets on the integers from 0 through `v-1`. Each pair of points occurs in exactly one set. The files contain 793,091 blocks in all. Each line is one block, with eight comma-separated decimal integers, no header and LF line endings.
+Each file in [blocks](blocks) gives a collection of eight-element sets on the integers from 0 through `v-1`. Each pair of points occurs in exactly one set. The files contain 852,497 blocks in all. Each line is one block, with eight comma-separated decimal integers, no header and LF line endings.
 
 These orders occur in R. J. R. Abel and M. Greig, *BIBDs with Small Block Size*, [Handbook of Combinatorial Designs, second edition](https://api.pageplace.de/preview/DT0400.9781420010541_A25103714/preview-9781420010541_A25103714.pdf#page=100), 2007, Tables 3.8 and 3.9, p. 73. We give existence certificates for ordinary designs. We make no claim about resolutions, priority or the remaining orders.
 
@@ -10,8 +10,10 @@ These orders occur in R. J. R. Abel and M. Greig, *BIBDs with Small Block Size*,
 | [736](blocks/736.csv) | 9,660 | 105 | 13 groups of 56 |
 | [785](blocks/785.csv) | 10,990 | 112 | 103 groups of 7 and one of 63 |
 | [1065](blocks/1065.csv) | 20,235 | 152 | 19 groups of 56 |
+| [1233](blocks/1233.csv) | 27,126 | 176 | 25 groups of 49 |
 | [1240](blocks/1240.csv) | 27,435 | 177 | 169 groups of 7 and one of 56 |
 | [1296](blocks/1296.csv) | 29,970 | 185 | 23 groups of 56 |
+| [1345](blocks/1345.csv) | 32,280 | 192 | 25 groups of 49 and one of 112 |
 | [1401](blocks/1401.csv) | 35,025 | 200 | 25 groups of 56 |
 | [1408](blocks/1408.csv) | 35,376 | 201 | 25 groups of 56 |
 | [1457](blocks/1457.csv) | 37,882 | 208 | 199 groups of 7 and one of 63 |
@@ -32,9 +34,9 @@ python -I -S verify.py
 python -I -S verify.py --export out
 ```
 
-The first command checks the supplied files directly. The second reconstructs and checks all systems using [seeds.json](seeds.json) alone as data. The third also writes a fresh set of CSV files, refusing to overwrite an existing file. Append orders such as `337 1240` to restrict the systems tested. Each command also checks the finite certificates for the general construction below.
+The first command checks the supplied files directly. The second reconstructs and checks the original fourteen systems using [seeds.json](seeds.json) alone as data. The third also writes a fresh set of CSV files, refusing to overwrite an existing file. Append orders such as `337 1240` to restrict the systems tested. Each command also checks the finite certificates for the general construction below.
 
-These three commands cover the fourteen systems of the first release. The system on 785 points was added on 27 December 2026 and has its own certificate and program, described under "The order 785" below.
+These three commands cover the fourteen systems of the first release. The additions at [785](#the-order-785) and [1233 and 1345](#the-orders-1233-and-1345) have separate certificates and programs below.
 
 Expect one line for the 56 forward quotients, fourteen field checks and one line per requested system. Every check must print `PASS` and the program must exit with status zero. The last line of a complete run reads
 
@@ -79,6 +81,17 @@ PASS 785 blocks=10990 degree=112 pairs=307720
 
 Append `--export new.csv` to write the file again. The order 785 is `t = 14` in Table 3.8 of the Handbook chapter cited above.
 
+## The orders 1233 and 1345
+
+The certificates for [1233](ORDER1233.md) and [1345](ORDER1345.md) use 25 groups of 49 points. A map of order six acts on the rows of [seed1233.txt](seed1233.txt) and [seed1345.txt](seed1345.txt). In each case the resulting rows account for all 1,176 ordered differences between groups. For 1345 the shorter rows also supply a group of 112 points. All groups are filled using the same eight extra points, keeping the shared block once.
+
+```sh
+python -I -S build1233.py
+python -I -S build1345.py
+```
+
+Each program checks the construction and all pairs and prints the SHA-256 of the reconstructed file. Compare it with the digest in the certificate. Append `--export new.csv` to either command to write its blocks to an unused path. The orders correspond to `t = 22` and `t = 24` in Table 3.8.
+
 ## Credit
 
-Christopher Nelson, Multitude Observatory - Multipass AI LLC, [ORCID 0009-0008-1359-2574](https://orcid.org/0009-0008-1359-2574), set up the automated system. AI models produced the mathematics, data and code. GPT-6.3 Astra found eleven designs and the general construction. Gemini 4 Neon checked them and found the designs at 337, 1240 and 1464. Claude Fable 5.2 checked those three, and then all fourteen and the general construction together. GPT-6.3 Astra found the design at 785 and Claude Fable 5.2 checked it. These are model checks. The mathematics has no claim of human review or formal certification.
+Christopher Nelson, Multitude Observatory - Multipass AI LLC, [ORCID 0009-0008-1359-2574](https://orcid.org/0009-0008-1359-2574), set up the automated system. AI models produced the mathematics, data and code. GPT-6.3 Astra found eleven designs and the general construction. Gemini 4 Neon checked them and found the designs at 337, 1240 and 1464. Claude Fable 5.2 checked those three, and then all fourteen and the general construction together. GPT-6.3 Astra found the design at 785 and Claude Fable 5.2 checked it. Gemini 4 Neon found the designs at 1233 and 1345. GPT-6.3 Astra independently rebuilt and checked both. These are model checks. The mathematics has no claim of human review or formal certification.
