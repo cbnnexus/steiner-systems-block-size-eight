@@ -1,18 +1,19 @@
-"""Reconstruct and verify fourteen S(2,8,v) and the finite part of the 56^q proof.
+"""Reconstruct and verify twenty S(2,8,v) and the finite part of the 56^q proof.
 
 Python 3.10+, standard library. Run python -I -S verify.py --help.
 All group products use the left argument first in the written product.
 A common right translation preserves the quotient a * inverse(b).
 """
 import argparse
+from collections import Counter
 import hashlib
 import json
 from itertools import combinations, permutations, product
 from pathlib import Path
 
 DATA = json.loads(Path(__file__).with_name("seeds.json").read_text(encoding="ascii"))
-ORDERS = (337, 736, 1065, 1240, 1296, 1401, 1408, 1457,
-          1464, 1513, 1520, 1737, 3305, 3473)
+ORDERS = (337, 736, 785, 1065, 1128, 1177, 1233, 1240, 1296, 1345, 1401, 1408, 1457,
+          1464, 1513, 1520, 1737, 2241, 3305, 3473)
 
 
 def require(test, why):
@@ -242,7 +243,29 @@ def uniform(v):
 
 
 def mixed(v):
-    if v == 1240:
+    if v in (785, 1177):
+        q, g, count = (103, 46, 9) if v == 785 else (151, 32, 17)
+        t = DATA["fixed"][str(v)]
+        require(g != 1 and pow(g, 3, q) == 1, "order three")
+        h = g*g % q
+        add, mul = field(q)
+
+        def image(row):
+            return [(2*x % 7, g*y % q) for x, y in row]
+
+        rows = []
+        for a, b in t["pairs"]:
+            row = list(enumerate([0, a, g*a % q, b, h*a % q, h*b % q, g*b % q]))
+            require(set(image(row)) == set(row), "fixed transversal")
+            rows.append(row)
+        require(len(rows) == count, "fixed row count")
+        for row in t["seeds"]:
+            require(len(row) == 8, "long seed")
+            for _ in range(3):
+                rows.append(row)
+                row = image(row)
+        require(len(rows) == count+6, "total row count")
+    elif v == 1240:
         t = DATA["mixed"]
         q = t["q"]
         add, mul = field(q)
@@ -283,7 +306,11 @@ def mixed(v):
         if short:
             extra += 7
     require(extra == v, "extra points")
-    for line in plane(v-start):
+    lines = list(plane(v-start))
+    if v == 785:
+        # The archive at this order lists vertical lines first.
+        lines = lines[-8:] + lines[:-8]
+    for line in lines:
         yield [start+x for x in line]
 
 
@@ -296,10 +323,184 @@ def cyclic():
             yield [(x+z) % 337 for x in row]
 
 
+def groups49(v):
+    """Use F25 indices c+5d internally, 5c+d in the archived group order."""
+    add, mul = field(25)
+
+    def plus(x, y):
+        return 7*((x//7+y//7) % 7) + (x+y) % 7
+
+    def psi(row):
+        return [(plus(x, x), mul[13][y]) for x, y in row]
+
+    def label(x, y):
+        return 49*(5*(y % 5)+y//5) + x
+
+    rows = []
+    periods = [3, 6, 6, 6] if v == 1233 else [3, 6, 6, 6, 2, 2]
+    for i, (seed, period) in enumerate(zip(DATA["groups49"][str(v)], periods, strict=True)):
+        row = []
+        for a, b, c, d in seed:
+            row.append((7*a+b, c+5*d))
+            if i == 0:
+                row.append((7*a+b, (-c) % 5 + 5*((-d) % 5)))
+        start = set(row)
+        for j in range(period):
+            rows.append(row)
+            row = psi(row)
+            require((set(row) == start) == (j == period-1), "orbit length")
+    differences(rows, 49, plus, add)
+    lines = [(1, 0)]*6 + [(0, 1)]*6 + [(1, 2)]*4
+    r = 0
+    for row in rows:
+        if len(row) == 8:
+            shifts = [(s, []) for s in range(49)]
+        else:
+            a, b = lines[r]
+            require(len({(b*(x//7)-a*(x % 7)) % 7 for x, _ in row}) == 7, "cosets")
+            shifts = [(7*((a*t+(1-a)*c) % 7) + (b*t+a*c) % 7, [1225+7*r+c])
+                      for c, t in product(range(7), repeat=2)]
+            r += 1
+        for s, extra in shifts:
+            for c, d in product(range(5), repeat=2):
+                delta = add[c+5*d]
+                yield [label(plus(x, s), delta[y]) for x, y in row] + extra
+    require(1225 + 7*r == v-8, "group size")
+    for group in range(25):
+        for block in plane(57):
+            if block[0] < 49:
+                yield [49*group+x if x < 49 else v-8+x-49 for x in block]
+    if r:
+        common, *other = plane(120)
+        order = [x for x in range(120) if x not in common] + common
+        pos = {x: 1225+i for i, x in enumerate(order)}
+        for block in other:
+            yield sorted(pos[x] for x in block)
+    yield list(range(v-8, v))
+
+
+
+def ten_groups():
+    # b+7e+14z, with the square of (0,1,0) equal to (0,0,1).
+    def op(h, s):
+        x, b = divmod(h, 7)
+        y, c = divmod(s, 7)
+        return 7*(x ^ y ^ (2*(x & y & 1))) + (b+(-1)**x*c) % 7
+
+    def alpha(h):
+        x, b = divmod(h, 7)
+        return 7*(x ^ ((x >> 1) & 6) ^ ((x & 1) << 3)) + b
+
+    coords = [(1,0),(1,1),(0,2),(1,2),(2,0),(2,2),(0,1),(2,1),(0,0)]
+    # Use ternary coordinate indices internally, the printed order for labels.
+    idx = [a+3*b for a,b in coords]
+    add = [[(x+y)%3 + 3*((x//3+y//3)%3) for x in range(9)] for y in range(9)]
+    rows = []
+    for r, data in enumerate(DATA["ten"]):
+        seed = list(zip(data[::2], data[1::2], strict=True)) if r < 4 else list(zip(data, range(8), strict=True))
+        for _ in range(4 if r < 4 else 2):
+            rows.append([(h, idx[i]) for h,i in seed])
+            seed = [(alpha(h), (i+2)%8 if i!=8 else 8) for h,i in seed]
+    differences(rows,112,op,add)
+    require(len(rows)==20, "ten groups")
+    for r,row in enumerate(rows):
+        if r < 16:
+            require(sorted(h%7 for h,_ in row)==list(range(7)), "transversal")
+        for s,t in product(range(112),idx):
+            extra = [1008+7*r+((-1)**(s//7)*s)%7] if r < 16 else []
+            yield [112*idx.index(add[t][y])+op(h,s) for h,y in row]+extra
+    base, *others = plane(120)
+    pos = [p for p in range(120) if p not in base]+base
+    yield list(range(1120,1128))
+    for g in range(10):
+        for line in others:
+            yield sorted(112*(g if x<112 else 9)+x for x in map(pos.index,line))
+
+
+def op(x,y):
+    b,e,z = x//32,(x>>4)&1,(x>>2)&3
+    c,f,w = y//32,(y>>4)&1,(y>>2)&3
+    return 32*((b+(-1)**e*c)%7)+16*(e^f)+4*((z+(-1)**e*w+2*e*f)%4)+((x^y)&3)
+
+
+def quaternion_rows():
+    V = [(1,0),(0,1),(1,1),(2,1),(2,0),(0,2),(2,2),(1,2),(0,0)]
+    add = [[V.index(((a+c)%3,(b+d)%3)) for c,d in V] for a,b in V]
+    def act(g,x,y):
+        a,b = V[y]
+        if g&2:
+            x ^= ((x&16)>>3)^((x&1)<<3)
+            a,b = a+b,a-b
+        if g&1:
+            x = 32*((-(x//32))%7)+((x%32)^((x>>4)&1)^((x&2)<<2))
+            a,b = -b,a
+        if g&4:
+            a,b = -a,-b
+        return x,V.index((a%3,b%3))
+    rows = []
+    for line in DATA["quaternion"][0]:
+        seed = list(zip(line[::2],line[1::2],strict=True))
+        for g in range(8):
+            row = [act(g,x,y) for x,y in seed]
+            require(sorted(x//32 for x,y in row)==list(range(7)), 'transversal')
+            rows.append(row)
+    for line,images in zip(DATA["quaternion"][1],[(0,),(0,),(0,1),(0,2),(0,1)],strict=True):
+        for g in images:
+            rows.append([act(g,x,y) for y,x in enumerate(line)])
+    require(len(rows)==40, 'row count')
+    return rows,add
+
+
+def crossing():
+    rows,add = quaternion_rows()
+    H = range(224)
+    table = [[op(x,y) for y in H] for x in H]
+    for x,row in enumerate(table):
+        require(row[0]==x and table[0][x]==x and sorted(row)==list(H),'group law')
+        for y,xy in enumerate(row):
+            require(table[xy]==[row[t] for t in table[y]],'associativity')
+    inv = [r.index(0) for r in table]
+    neg = [r.index(8) for r in add]
+    D = Counter((table[h][inv[k]],add[y][neg[z]]) for row in rows
+                for (h,y),(k,z) in permutations(row,2))
+    require(D==Counter(product(H,range(8))),'right quotients')
+    for r,row in enumerate(rows):
+        for s,t in product(H,range(9)):
+            block = [224*add[y][t]+table[h][s] for h,y in row]
+            if r<32:
+                block.append(2016+7*r+((-1)**(s//16)*(s//32))%7)
+            yield block
+
+
+def filling():
+    W = list(product(range(5),range(5),range(9)))
+    for line in DATA["hetman"]:
+        seed = [(x//100,x//10%10,x%10) for x in line]
+        require(all(p in W for p in seed),'filling labels')
+        for a,b,c in W:
+            yield [45*((a+x)%5)+9*((b+y)%5)+(c+z)%9 for x,y,z in seed]
+
+
+
+def groups224():
+    yield from crossing()
+    small = list(filling())
+    check(225,small)
+    for g in range(10):
+        for row in small:
+            yield [224*g+x if x<224 else 2240 for x in row]
+
+
 def construct(v):
+    if v == 2241:
+        return groups224()
+    if v == 1128:
+        return ten_groups()
+    if v in (1233, 1345):
+        return groups49(v)
     if v == 337:
         return cyclic()
-    if v in (1240, 1457, 3473):
+    if v in (785, 1177, 1240, 1457, 3473):
         return mixed(v)
     return uniform(v)
 
@@ -344,7 +545,7 @@ def read_csv(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("orders", type=int, nargs="*", help="default: all fourteen")
+    parser.add_argument("orders", type=int, nargs="*", help="default: all twenty")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--export", type=Path, help="write new v.csv files here")
     mode.add_argument("--check-dir", type=Path, help="verify existing v.csv files instead")
