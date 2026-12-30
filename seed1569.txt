@@ -1,0 +1,15 @@
+# Seeds for 8-GDD(56^28) and S(2,8,1569) on G = (Q_8 x C_2^2) x Z_7^2
+# Element encoding: enc(q, v, a, d) = ((4*q + v)*7 + a)*7 + d
+#   q in 0..7 -> (1, -1, i, -i, j, -j, k, -k) in Q_8
+#   v in 0..3 -> C_2^2 (XOR); a, d in 0..6 -> Z_7^2
+# K = <g1, g2> = C_3 x C_3:
+#   g1(q,v,a,d) = (Q3[q], V3[v], 2a mod 7, d),  Q3=(0,1,4,5,6,7,2,3), V3=(0,2,3,1)
+#   g2(q,v,a,d) = (q, V3[v], 4a mod 7, 2d mod 7)
+# s0, s1 are fixed by g1 (3 images via g2^j, j=0,1,2)
+# s2 is fixed by g2 (3 images via g1^i, i=0,1,2)
+# B1, B2 are free (9 images via g1^i o g2^j, i,j=0,1,2)
+s0 0 1 497 945 1253 779 1066 1493
+s1 0 197 444 885 1326 630 1015 1393
+s2 0 392 221 232 240 682 713 775
+B1 0 10 344 542 1019 1038 1391 1512
+B2 0 50 122 236 582 986 1143 1334

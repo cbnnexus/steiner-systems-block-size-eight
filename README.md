@@ -1,6 +1,6 @@
-# Twenty Steiner systems with block size eight
+# Twenty-one Steiner systems with block size eight
 
-Each file in [blocks](blocks) gives a collection of eight-element sets on the integers from 0 through `v-1`. Each pair of points occurs in exactly one set. The files contain 989,555 blocks in all. Each line is one block, with eight comma-separated decimal integers, no header and LF line endings.
+Each file in [blocks](blocks) gives a collection of eight-element sets on the integers from 0 through `v-1`. Each pair of points occurs in exactly one set. The files contain 1,033,487 blocks in all. Each line is one block, with eight comma-separated decimal integers, no header and LF line endings.
 
 These orders occur in R. J. R. Abel and M. Greig, *BIBDs with Small Block Size*, [Handbook of Combinatorial Designs, second edition](https://api.pageplace.de/preview/DT0400.9781420010541_A25103714/preview-9781420010541_A25103714.pdf#page=100), 2007, Tables 3.8 and 3.9, p. 73. We give existence certificates for ordinary designs. We make no claim about resolutions, priority or the remaining orders.
 
@@ -22,6 +22,7 @@ These orders occur in R. J. R. Abel and M. Greig, *BIBDs with Small Block Size*,
 | [1464](blocks/1464.csv) | 38,247 | 209 | 13 groups of 112 |
 | [1513](blocks/1513.csv) | 40,851 | 216 | 27 groups of 56 |
 | [1520](blocks/1520.csv) | 41,230 | 217 | 27 groups of 56 |
+| [1569](blocks/1569.csv) | 43,932 | 224 | 28 groups of 56 |
 | [1737](blocks/1737.csv) | 53,847 | 248 | 31 groups of 56 |
 | [2241](blocks/2241.csv) | 89,640 | 320 | 10 groups of 224 |
 | [3305](blocks/3305.csv) | 194,995 | 472 | 59 groups of 56 |
@@ -37,9 +38,9 @@ python -I -S verify.py
 python -I -S verify.py --export out
 ```
 
-The first command checks all twenty supplied files directly. The second reconstructs and checks all twenty systems using [seeds.json](seeds.json) alone as data. The third also writes a fresh set of CSV files, refusing to overwrite an existing file. Append orders such as `337 1240 2241` to restrict the systems tested. Each command also checks the finite certificates for the general construction below.
+The first command checks all twenty-one supplied files directly. The second reconstructs and checks all twenty-one systems using [seeds.json](seeds.json) alone as data. The third also writes a fresh set of CSV files, refusing to overwrite an existing file. Append orders such as `337 1240 2241` to restrict the systems tested. Each command also checks the finite certificates for the general construction below.
 
-The additions at [785](#the-order-785), [1233 and 1345](#the-orders-1233-and-1345), [1128 and 1177](#the-orders-1128-and-1177) and [2241](#the-order-2241) also keep their standalone certificates and programs below.
+The additions at [785](#the-order-785), [1233 and 1345](#the-orders-1233-and-1345), [1128 and 1177](#the-orders-1128-and-1177), [1569](#the-order-1569) and [2241](#the-order-2241) also keep their standalone certificates and programs below.
 
 Expect one line for the 56 forward quotients, fourteen field checks and one line per requested system. Every check must print `PASS` and the program must exit with status zero. The last line of a complete run reads
 
@@ -108,6 +109,16 @@ python -I -S build1177.py
 
 Each program checks the construction and all pairs and prints the SHA-256 of the reconstructed file, `eee7fdab3d94d06623efdc7e957a9aec115cb24bc4bb4b023d6c487f8d9ed8fc` for [blocks/1128.csv](blocks/1128.csv) and `909d8a28088fee33777e44949d74b80ce2d36e049022f2c9a0234742c0a33d19` for [blocks/1177.csv](blocks/1177.csv). Append `--export new.csv` to either command to write its blocks to an unused path. The orders correspond to `t = 20` in Table 3.9 and `t = 21` in Table 3.8.
 
+## The order 1569
+
+[ORDER1569.md](ORDER1569.md) gives five [seeds](seed1569.txt) on the direct product of the quaternion group of order eight, two cyclic groups of order two and two of order seven. Two commuting maps of order three generate 27 base blocks from the seeds. Right translation gives 42,336 blocks covering every pair between different groups exactly once. Each of the 28 groups of size 56 takes a projective plane of order seven with one shared extra point. This is the case `t = 28` in Table 3.8.
+
+```sh
+python -I -S build1569.py
+```
+
+The standalone program checks the 1,512 ordered right quotients, the group divisible design, the plane and the complete design. It reports the SHA-256 `5c151104dacdcc304f26b14d5328eb1d0042e2be1f004626f317411ecbbf28be` of [blocks/1569.csv](blocks/1569.csv). Append `--export new.csv` to reproduce the file at an unused path.
+
 ## The order 2241
 
 [ORDER2241.md](ORDER2241.md) gives an 8-GDD of type 224^10. Its finite points are the pairs of an element of a noncommutative group of order 224 and a vector in F_3^2, together with 224 appended points. Four seven-entry seeds and five eight-entry seeds are developed under a quaternion action into thirty-two rows of seven and eight rows of eight, which account for all 1,792 ordered differences with nonzero vector coordinate. The crossing blocks are the right translates of these rows, and right translation and the sign on the appended labels are essential. All ten groups of 224 are filled through one common point with the first S(2,8,225) difference family over Z_5^2 x Z_9 of Ivan Hetman ([arXiv:2509.10673v4](https://arxiv.org/pdf/2509.10673v4#page=2), p. 2), giving 89,640 blocks on 2,241 points.
@@ -120,4 +131,4 @@ This checks the group law, the 1,792 ordered differences, the intermediate 8-GDD
 
 ## Credit
 
-Christopher Nelson, Multitude Observatory - Multipass AI LLC, [ORCID 0009-0008-1359-2574](https://orcid.org/0009-0008-1359-2574), set up the automated system. AI models produced the mathematics, data and code. GPT-6.3 Astra found eleven designs and the general construction. Gemini 4 Neon checked them and found the designs at 337, 1240 and 1464. Claude Fable 5.2 checked those three, and then all fourteen and the general construction together. GPT-6.3 Astra found the design at 785 and Claude Fable 5.2 checked it. Gemini 4 Neon found the designs at 1233 and 1345. GPT-6.3 Astra independently rebuilt and checked both. GPT-6.3 Astra found the design at 1128, and designed and ran the search that found the design at 1177, for which Gemini 4 Neon assembled the certificate. Claude Fable 5.2 independently rebuilt and checked both from the written certificates. GPT-6.3 Astra found the 8-GDD of type 224^10 and assembled the 2241-point design using Ivan Hetman's S(2,8,225) filling. Gemini 4 Neon independently rebuilt and checked 2241 and all twenty designs together with the general construction from the written descriptions. These are model checks. The mathematics has no claim of human review or formal certification.
+Christopher Nelson, Multitude Observatory - Multipass AI LLC, [ORCID 0009-0008-1359-2574](https://orcid.org/0009-0008-1359-2574), set up the automated system. AI models produced the mathematics, data and code. GPT-6.3 Astra found eleven designs and the general construction. Gemini 4 Neon checked them and found the designs at 337, 1240 and 1464. Claude Fable 5.2 checked those three, and then all fourteen and the general construction together. GPT-6.3 Astra found the design at 785 and Claude Fable 5.2 checked it. Gemini 4 Neon found the designs at 1233 and 1345. GPT-6.3 Astra independently rebuilt and checked both. GPT-6.3 Astra found the design at 1128, and designed and ran the search that found the design at 1177, for which Gemini 4 Neon assembled the certificate. Claude Fable 5.2 independently rebuilt and checked both from the written certificates. GPT-6.3 Astra found the 8-GDD of type 224^10 and assembled the 2241-point design using Ivan Hetman's S(2,8,225) filling. Gemini 4 Neon independently rebuilt and checked 2241 and all twenty designs together with the general construction from the written descriptions. Gemini 4 Neon found the design at 1569. GPT-6.3 Astra independently rebuilt it from the written description and checked every pair. These are model checks. The mathematics has no claim of human review or formal certification.

@@ -1,4 +1,4 @@
-"""Reconstruct and verify twenty S(2,8,v) and the finite part of the 56^q proof.
+"""Reconstruct and verify twenty-one S(2,8,v) and the finite part of the 56^q proof.
 
 Python 3.10+, standard library. Run python -I -S verify.py --help.
 All group products use the left argument first in the written product.
@@ -13,7 +13,7 @@ from pathlib import Path
 
 DATA = json.loads(Path(__file__).with_name("seeds.json").read_text(encoding="ascii"))
 ORDERS = (337, 736, 785, 1065, 1128, 1177, 1233, 1240, 1296, 1345, 1401, 1408, 1457,
-          1464, 1513, 1520, 1737, 2241, 3305, 3473)
+          1464, 1513, 1520, 1569, 1737, 2241, 3305, 3473)
 
 
 def require(test, why):
@@ -491,7 +491,46 @@ def groups224():
             yield [224*g+x if x<224 else 2240 for x in row]
 
 
+def groups1569():
+    """Five seeds on Q8 x C2^2 x Z7^2, followed by 28 projective planes."""
+    F = range(7)
+    G = list(product(range(8), range(4), F, F))
+    label = {g: i for i, g in enumerate(G)}
+    # Convert 1,-1,i,-i,j,-j,k,-k to the i^a j^b convention of quaternion().
+    convert = (0, 2, 1, 3, 4, 6, 5, 7)
+    Q = [[convert[quaternion(x, y)] for y in convert] for x in convert]
+    for seed in DATA["groups1569"]:
+        orbit = set()
+        for i, j in product(range(3), repeat=2):
+            base = []
+            for n in seed:
+                q, v, a, d = G[n]
+                for _ in range(i):
+                    q = (0, 1, 4, 5, 6, 7, 2, 3)[q]
+                for _ in range(i+j):
+                    v = (0, 2, 3, 1)[v]
+                base.append((q, v, (2**i * 4**j * a) % 7, (2**j * d) % 7))
+            key = frozenset(base)
+            if key in orbit:
+                continue
+            orbit.add(key)
+            for r, w, b, e in G:
+                yield [label[Q[q][r], v ^ w, (a+b)%7, (d+e)%7] for q, v, a, d in base]
+
+    points = [(1, x, y) for x, y in product(F, repeat=2)]
+    points += [(0, 1, y) for y in F] + [(0, 0, 1)]
+    lines = [[n for n, (x, y, z) in enumerate(points) if (a*x+b*y+c*z)%7 == 0]
+             for a, b, c in points]
+    for group in range(28):
+        members = [n for n, (q, v, a, d) in enumerate(G) if 7*(q//2)+d == group]
+        members.append(1568)
+        for line in lines:
+            yield [members[n] for n in line]
+
+
 def construct(v):
+    if v == 1569:
+        return groups1569()
     if v == 2241:
         return groups224()
     if v == 1128:
@@ -545,7 +584,7 @@ def read_csv(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("orders", type=int, nargs="*", help="default: all twenty")
+    parser.add_argument("orders", type=int, nargs="*", help="default: all twenty-one")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--export", type=Path, help="write new v.csv files here")
     mode.add_argument("--check-dir", type=Path, help="verify existing v.csv files instead")
